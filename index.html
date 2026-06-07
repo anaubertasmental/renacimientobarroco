@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Quiz Renacimiento y Barroco</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#050505;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+
+.quiz-container{
+  width:90%;
+  max-width:850px;
+  background:#111;
+  padding:30px;
+  border-radius:20px;
+  box-shadow:0 0 25px rgba(255,255,255,.15);
+}
+
+h1{
+  text-align:center;
+  font-size:34px;
+}
+
+.progress{
+  background:#333;
+  height:18px;
+  border-radius:20px;
+  overflow:hidden;
+  margin:20px 0;
+}
+
+.progress-bar{
+  height:100%;
+  width:0%;
+  background:white;
+  transition:.3s;
+}
+
+.question{
+  font-size:24px;
+  margin:25px 0;
+}
+
+.answers button{
+  display:block;
+  width:100%;
+  margin:12px 0;
+  padding:15px;
+  font-size:18px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  background:#222;
+  color:white;
+  border:1px solid #555;
+}
+
+.answers button:hover{
+  background:#333;
+}
+
+.feedback{
+  font-size:20px;
+  margin-top:20px;
+  min-height:40px;
+}
+
+.correct{
+  color:#7CFF7C;
+}
+
+.incorrect{
+  color:#FF7C7C;
+}
+
+.next-btn, .start-btn{
+  margin-top:25px;
+  padding:14px 25px;
+  font-size:18px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  background:white;
+  color:black;
+  font-weight:bold;
+}
+
+.score{
+  text-align:right;
+  font-size:18px;
+}
+
+.final{
+  text-align:center;
+  font-size:24px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="quiz-container">
+
+  <h1>Renacimiento y Barroco en Andalucía</h1>
+
+  <div id="start-screen">
+    <p style="font-size:20px;text-align:center;">
+      Quiz fácil de 20 preguntas con feedback inmediato.
+    </p>
+    <button class="start-btn" onclick="startQuiz()">Comenzar quiz</button>
+  </div>
+
+  <div id="quiz-screen" style="display:none;">
+    <div class="score" id="score">Puntos: 0/20</div>
+    <div id="counter">Pregunta 1 de 20</div>
+
+    <div class="progress">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()" style="display:none;">
+      Siguiente
+    </button>
+  </div>
+
+  <div id="final-screen" class="final" style="display:none;"></div>
+
+</div>
+
+<script>
+const correctSound = new Audio("https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3");
+const wrongSound = new Audio("https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3");
+const finalSound = new Audio("https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3");
+
+const questions = [
+  {
+    q:"¿De qué país procede el Renacimiento?",
+    options:["Italia","Francia","Alemania","Inglaterra"],
+    answer:"A",
+    feedback:"El Renacimiento nació en Italia."
+  },
+  {
+    q:"¿Qué ciudad andaluza monopolizaba el comercio con América?",
+    options:["Cádiz","Sevilla","Granada","Córdoba"],
+    answer:"B",
+    feedback:"Sevilla fue sede de la Casa de Contratación."
+  },
+  {
+    q:"¿Qué estilo fue el inicio del Renacimiento en España?",
+    options:["Gótico","Mudéjar","Plateresco","Barroco"],
+    answer:"C",
+    feedback:"El plateresco fue la primera etapa del Renacimiento español."
+  },
+  {
+    q:"¿Quién diseñó el Palacio de Carlos V?",
+    options:["Diego de Siloé","Juan de Herrera","Alonso Cano","Pedro Machuca"],
+    answer:"D",
+    feedback:"Pedro Machuca diseñó el Palacio de Carlos V."
+  },
+  {
+    q:"¿Qué edificio sevillano es ejemplo del plateresco?",
+    options:["Ayuntamiento de Sevilla","Catedral de Cádiz","Hospital de la Caridad","Iglesia de San Luis"],
+    answer:"A",
+    feedback:"El Ayuntamiento de Sevilla es una obra destacada del plateresco."
+  },
+  {
+    q:"¿Qué monarca impulsó el clasicismo renacentista?",
+    options:["Felipe II","Carlos V","Felipe IV","Alfonso X"],
+    answer:"B",
+    feedback:"El clasicismo se desarrolló durante el reinado de Carlos V."
+  },
+  {
+    q:"¿Qué material se usó mucho en la escultura renacentista española?",
+    options:["Mármol","Bronce","Madera","Hierro"],
+    answer:"C",
+    feedback:"La madera fue muy importante en la escultura española."
+  },
+  {
+    q:"¿Quién realizó el sepulcro de los Reyes Católicos?",
+    options:["Torrigiano","Bigarni","Alonso Cano","Domenico Fancelli"],
+    answer:"D",
+    feedback:"Domenico Fancelli realizó el sepulcro de los Reyes Católicos."
+  },
+  {
+    q:"¿Quién pintó la Virgen de los Navegantes?",
+    options:["Alejo Fernández","Velázquez","Murillo","Zurbarán"],
+    answer:"A",
+    feedback:"Alejo Fernández pintó la Virgen de los Navegantes."
+  },
+  {
+    q:"¿Dónde trabajó especialmente Pedro Machuca?",
+    options:["Jaén","Granada","Córdoba","Málaga"],
+    answer:"B",
+    feedback:"Pedro Machuca trabajó especialmente en Granada."
+  },
+  {
+    q:"¿Qué estilo artístico se opone al clasicismo?",
+    options:["Románico","Gótico","Barroco","Neoclásico"],
+    answer:"C",
+    feedback:"El Barroco busca emoción, movimiento y decoración."
+  },
+  {
+    q:"¿Qué arquitecto diseñó el Palacio de San Telmo?",
+    options:["Alonso Cano","Diego de Siloé","Pedro Machuca","Leonardo de Figueroa"],
+    answer:"D",
+    feedback:"Leonardo de Figueroa diseñó el Palacio de San Telmo."
+  },
+  {
+    q:"¿Qué material caracteriza a la imaginería barroca andaluza?",
+    options:["Madera policromada","Bronce","Piedra","Mármol"],
+    answer:"A",
+    feedback:"La imaginería barroca andaluza usa madera policromada."
+  },
+  {
+    q:"¿Quién fue conocido como el Dios de la madera?",
+    options:["Juan de Mesa","Martínez Montañés","Pedro Roldán","Murillo"],
+    answer:"B",
+    feedback:"Martínez Montañés fue conocido como el Dios de la madera."
+  },
+  {
+    q:"¿Quién realizó Jesús del Gran Poder?",
+    options:["Zurbarán","Alonso Cano","Juan de Mesa","Velázquez"],
+    answer:"C",
+    feedback:"Jesús del Gran Poder es obra de Juan de Mesa."
+  },
+  {
+    q:"¿Qué escultor granadino destacó por la serenidad de sus imágenes?",
+    options:["Pedro de Mena","Martínez Montañés","Juan de Mesa","Alonso Cano"],
+    answer:"D",
+    feedback:"Alonso Cano destacó por la serenidad y equilibrio."
+  },
+  {
+    q:"¿Qué pintor fue conocido como pintor de los frailes?",
+    options:["Zurbarán","Velázquez","Murillo","Valdés Leal"],
+    answer:"A",
+    feedback:"Zurbarán fue un gran pintor de frailes."
+  },
+  {
+    q:"¿Dónde nació Velázquez?",
+    options:["Madrid","Sevilla","Granada","Cádiz"],
+    answer:"B",
+    feedback:"Velázquez nació en Sevilla."
+  },
+  {
+    q:"¿Cuál es la obra maestra de Velázquez?",
+    options:["Las hilanderas","Los borrachos","Las meninas","La fragua de Vulcano"],
+    answer:"C",
+    feedback:"Las meninas es la obra cumbre de Velázquez."
+  },
+  {
+    q:"¿Qué pintor destaca por la ternura y dulzura de sus personajes?",
+    options:["Valdés Leal","Zurbarán","Velázquez","Murillo"],
+    answer:"D",
+    feedback:"Murillo es el pintor de la ternura y la infancia."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function startQuiz(){
+  document.getElementById("start-screen").style.display = "none";
+  document.getElementById("quiz-screen").style.display = "block";
+  showQuestion();
+}
+
+function showQuestion(){
+  answered = false;
+  const q = questions[current];
+
+  document.getElementById("counter").innerText = `Pregunta ${current + 1} de ${questions.length}`;
+  document.getElementById("score").innerText = `Puntos: ${score}/${questions.length}`;
+  document.getElementById("progress-bar").style.width = `${(current / questions.length) * 100}%`;
+  document.getElementById("question").innerText = q.q;
+  document.getElementById("feedback").innerText = "";
+  document.getElementById("feedback").className = "feedback";
+  document.getElementById("next-btn").style.display = "none";
+
+  const answersDiv = document.getElementById("answers");
+  answersDiv.innerHTML = "";
+
+  const letters = ["A","B","C","D"];
+
+  q.options.forEach((option, index) => {
+    const btn = document.createElement("button");
+    btn.innerText = `${letters[index]}) ${option}`;
+    btn.onclick = () => checkAnswer(letters[index], btn);
+    answersDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(selected, btn){
+  if(answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const buttons = document.querySelectorAll(".answers button");
+
+  buttons.forEach(b => b.disabled = true);
+
+  if(selected === q.answer){
+    score++;
+    btn.style.background = "#145c20";
+    document.getElementById("feedback").innerText = "✅ ¡Correcto! " + q.feedback;
+    document.getElementById("feedback").className = "feedback correct";
+    correctSound.play();
+  } else {
+    btn.style.background = "#7a1d1d";
+    document.getElementById("feedback").innerText = "❌ Incorrecto. " + q.feedback;
+    document.getElementById("feedback").className = "feedback incorrect";
+    wrongSound.play();
+
+    buttons.forEach(b => {
+      if(b.innerText.startsWith(q.answer + ")")){
+        b.style.background = "#145c20";
+      }
+    });
+  }
+
+  document.getElementById("score").innerText = `Puntos: ${score}/${questions.length}`;
+  document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function nextQuestion(){
+  current++;
+
+  if(current < questions.length){
+    showQuestion();
+  } else {
+    endQuiz();
+  }
+}
+
+function endQuiz(){
+  document.getElementById("quiz-screen").style.display = "none";
+  document.getElementById("final-screen").style.display = "block";
+  document.getElementById("progress-bar").style.width = "100%";
+
+  let message = "";
+
+  if(score >= 18){
+    message = "🏆 ¡EXPERTO DEL RENACIMIENTO Y BARROCO!";
+  } else if(score >= 14){
+    message = "🎨 ¡MUY BUEN NIVEL!";
+  } else if(score >= 10){
+    message = "📚 ¡BIEN! Solo necesitas repasar algunos detalles.";
+  } else {
+    message = "💪 Sigue practicando. Cada intento mejora tu memoria.";
+  }
+
+  finalSound.play();
+
+  document.getElementById("final-screen").innerHTML = `
+    <h2>${message}</h2>
+    <p>Has conseguido <strong>${score}</strong> puntos de ${questions.length}.</p>
+    <button class="start-btn" onclick="restartQuiz()">Volver a jugar</button>
+  `;
+}
+
+function restartQuiz(){
+  current = 0;
+  score = 0;
+  document.getElementById("final-screen").style.display = "none";
+  document.getElementById("quiz-screen").style.display = "block";
+  showQuestion();
+}
+</script>
+
+</body>
+</html>
